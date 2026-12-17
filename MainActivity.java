@@ -94,14 +94,14 @@ public class MainActivity extends AppCompatActivity {
         btnDivide.setOnClickListener(v -> tvOperator.setText("÷"));
     }
 
-    // Recognize two digits from one drawing pad
+    // Thise method will generally be used to recognize if there are two numbers on the canvas
     private int recognizeTwoDigitNumber(FingerPaintView view) {
 
         Bitmap fullBitmap = view.exportToBitmap(
                 view.getWidth(), view.getHeight()
         );
 
-        // Split the drawing pad into left and right halves
+        
         int middle = fullBitmap.getWidth() / 2;
 
         Bitmap leftBitmap = Bitmap.createBitmap(fullBitmap, 0, 0,
@@ -138,7 +138,7 @@ public class MainActivity extends AppCompatActivity {
         return number;
     }
 
-    // Check whether a bitmap contains a drawing
+    // This is kind of necessary because when we split the canvas into 2 halves for two digit recognition, it'll check if one half is empty. 
     private boolean hasDrawing(Bitmap bitmap) {
 
         int[] pixels = new int[28 * 28];
@@ -158,7 +158,7 @@ public class MainActivity extends AppCompatActivity {
         return count > 5;
     }
 
-    // Recognize both two-digit numbers
+    // The method for recognizing numbers/digits
     private boolean recognizeDigits() {
         try {
             digit1 = recognizeTwoDigitNumber(fpv1);
