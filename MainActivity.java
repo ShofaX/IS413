@@ -1,50 +1,56 @@
 package com.example.is413project;
 
 
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import com.nex3z.fingerpaintview.FingerPaintView;
-import android.graphics.Bitmap;
 
 public class MainActivity extends AppCompatActivity {
 
     FingerPaintView fpv1, fpv2;
     Paint p;
+
     private TextView FirstNumber, SecondNumber, tvOperator, tvResult;
-    private Button btnClear, btnCalculate, btnAdd, btnSubtract, btnMultiply, btnDivide; ;
+
+    private Button btnClear, btnCalculate;
+    private Button btnAdd, btnSubtract, btnMultiply, btnDivide;
+
     private MnistClassifier classifier;
-    private double digit1;
-    private double digit2;
+
+   
+    private int digit1;
+    private int digit2;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // fpv views
         fpv1 = findViewById(R.id.fpv1);
         fpv2 = findViewById(R.id.fpv2);
 
-        // TextViews
         FirstNumber = findViewById(R.id.FirstNumber);
         SecondNumber = findViewById(R.id.SecondNumber);
         tvOperator = findViewById(R.id.Operator);
         tvResult = findViewById(R.id.Result);
 
-        // Buttons
         btnClear = findViewById(R.id.btnClear);
         btnCalculate = findViewById(R.id.btnCalculate);
+
         btnAdd = findViewById(R.id.btnAdd);
         btnSubtract = findViewById(R.id.btnSubtract);
         btnMultiply = findViewById(R.id.btnMultiply);
         btnDivide = findViewById(R.id.btnDivide);
 
-        // fpv set up
+        // Set up drawing
         p = new Paint();
         p.setStyle(Paint.Style.STROKE);
         p.setColor(Color.BLACK);
@@ -55,84 +61,151 @@ public class MainActivity extends AppCompatActivity {
         fpv1.setPen(p);
         fpv2.setPen(p);
 
-        // Loads MnistClassifier
+        // Load the ML model
         classifier = new MnistClassifier(this);
 
-        // calc button
+        // Calculate button
         btnCalculate.setText("Calculate");
-        btnCalculate.setOnClickListener(v -> { recognizeDigits();
-            calculate();
+
+        btnCalculate.setOnClickListener(v -> {
+            if (recognizeDigits()) {
+                calculate();
+            }
         });
 
-        // Clears drawings
+        // Clear button
         btnClear.setOnClickListener(v -> {
             fpv1.clear();
             fpv2.clear();
 
-            FirstNumber.setText("First digit:");
-            SecondNumber.setText("Second digit:");
+            digit1 = 0;
+            digit2 = 0;
+
+            FirstNumber.setText("First number:");
+            SecondNumber.setText("Second number:");
+            tvOperator.setText("");
+            tvResult.setText("Result:");
         });
 
+        //  buttons on click listeners
         btnAdd.setOnClickListener(v -> tvOperator.setText("+"));
         btnSubtract.setOnClickListener(v -> tvOperator.setText("-"));
         btnMultiply.setOnClickListener(v -> tvOperator.setText("×"));
         btnDivide.setOnClickListener(v -> tvOperator.setText("÷"));
-
     }
 
-    private void recognizeDigits() {
-        // This method is used for recognizing digits, utilizing bitmap and the mnistclassifier.
+    // Recognize two digits from one drawing pad
+    private int recognizeTwoDigitNumber(FingerPaintView view) {
 
+        Bitmap fullBitmap = view.exportToBitmap(
+                view.getWidth(), view.getHeight()
+        );
+
+        // Split the drawing pad into left and right halves
+        int middle = fullBitmap.getWidth() / 2;
+
+        Bitmap leftBitmap = Bitmap.createBitmap(fullBitmap, 0, 0,
+                middle, fullBitmap.getHeight()
+        );
+
+        Bitmap rightBitmap = Bitmap.createBitmap(fullBitmap, middle, 0,
+                fullBitmap.getWidth() - middle, fullBitmap.getHeight()
+        );
+
+        // Resize each half to 28x28 for the MNIST model
+        Bitmap leftDigit = Bitmap.createScaledBitmap(
+                leftBitmap, 28, 28, true
+        );
+
+        Bitmap rightDigit = Bitmap.createScaledBitmap(
+                rightBitmap, 28, 28, true
+        );
+
+        // Make sure both halves contain a drawing
+        if (!hasDrawing(leftDigit) || !hasDrawing(rightDigit)) {
+            throw new IllegalArgumentException(
+                    "Draw both digits in each box."
+            );
+        }
+
+        // Recognize each individual digit
+        int tens = classifier.doInference(leftDigit);
+        int ones = classifier.doInference(rightDigit);
+
+        // Combine the digits into one two-digit number
+        int number = tens * 10 + ones;
+
+        return number;
+    }
+
+    // Check whether a bitmap contains a drawing
+    private boolean hasDrawing(Bitmap bitmap) {
+
+        int[] pixels = new int[28 * 28];
+
+        bitmap.getPixels(
+                pixels, 0, 28, 0, 0, 28, 28
+        );
+
+        int count = 0;
+
+        for (int pixel : pixels) {
+            if (Color.red(pixel) < 240) {
+                count++;
+            }
+        }
+
+        return count > 5;
+    }
+
+    // Recognize both two-digit numbers
+    private boolean recognizeDigits() {
         try {
+            digit1 = recognizeTwoDigitNumber(fpv1);
+            digit2 = recognizeTwoDigitNumber(fpv2);
 
-            // Converts the drawings to 28x28 via exporttobitmap
-            Bitmap bitmap1 = fpv1.exportToBitmap(28, 28);
-            Bitmap bitmap2 = fpv2.exportToBitmap(28, 28);
+            FirstNumber.setText("First number: " + digit1);
+            SecondNumber.setText("Second number: " + digit2);
 
-            // MNIST recognition on the digits
-            digit1 = classifier.doInference(bitmap1);
-            digit2 = classifier.doInference(bitmap2);
-
-            FirstNumber.setText("First digit: " + digit1);
-            SecondNumber.setText("Second digit: " + digit2);
+            return true;
 
         } catch (Exception e) {
 
-            Toast.makeText(this,
-                    "Recognition error", Toast.LENGTH_SHORT).show();
-
+            Toast.makeText(this, "Recognition error: ",
+                    Toast.LENGTH_SHORT).show();
+            return false;
         }
     }
 
+    // Perform the calculation
     private void calculate() {
-        // Calculate method used for calculating the recognized digits
 
         double result = 0;
-
         String operator = tvOperator.getText().toString();
 
-        if (operator.equals("+")) {
+        if (operator.equals("+")) { 
             result = digit1 + digit2;
-
+            
         } else if (operator.equals("-")) {
             result = digit1 - digit2;
-
+            
         } else if (operator.equals("×")) {
             result = digit1 * digit2;
-
         } else if (operator.equals("÷")) {
+            
             if (digit2 == 0) {
-                Toast.makeText(this, "Cannot divide by zero",
-                        Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Can't divide by zero",
+                        Toast.LENGTH_SHORT ).show();
                 return;
             }
-            result = digit1 / digit2;
-
+            result = (double) digit1 / digit2;
+            
         } else {
-            Toast.makeText(this, "Select an operator",
+            Toast.makeText(this, "Select an operator", 
                     Toast.LENGTH_SHORT).show();
             return;
         }
+
         tvResult.setText("Result: " + result);
     }
 }
