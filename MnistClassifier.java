@@ -26,7 +26,7 @@ public class MnistClassifier {
     }
 
     public int doInference(Bitmap bitmap) {
-        // MNIST is usually 28x28.
+        // 28 * 28 gave null, so we went with 4 * 28 * 28 for the byterbuffer
         ByteBuffer input = ByteBuffer.allocateDirect(4 * 28 * 28);
         input.order(ByteOrder.nativeOrder());
 
