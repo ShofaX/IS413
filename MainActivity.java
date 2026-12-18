@@ -32,6 +32,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        // setting up the findviewbyids
+
         fpv1 = findViewById(R.id.fpv1);
         fpv2 = findViewById(R.id.fpv2);
 
@@ -62,7 +64,7 @@ public class MainActivity extends AppCompatActivity {
         fpv1.setPen(p);
         fpv2.setPen(p);
 
-        // Load the ML model
+        // Load the ML model (we put the machine learning model stuff in MnistClassiver.java)
         classifier = new MnistClassifier(this);
 
         // Calculate button
@@ -88,7 +90,7 @@ public class MainActivity extends AppCompatActivity {
             tvResult.setText("Result:");
         });
 
-        // Operator buttons
+        // Operator buttons for plus, subtract, etc
         btnAdd.setOnClickListener(v -> tvOperator.setText("+"));
         btnSubtract.setOnClickListener(v -> tvOperator.setText("-"));
         btnMultiply.setOnClickListener(v -> tvOperator.setText("×"));
@@ -96,7 +98,7 @@ public class MainActivity extends AppCompatActivity {
 
 
 
-// Dark Mode implementation below: Checks theme, sets button text.
+// Dark Mode implementation below: Checks theme, sets button text name
         int currentNightMode = getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK;
 
@@ -108,7 +110,6 @@ public class MainActivity extends AppCompatActivity {
 
 // Switches between light and dark mode
         btnDarkMode.setOnClickListener(v -> {
-
             if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
 
                 AppCompatDelegate.setDefaultNightMode(
@@ -131,10 +132,14 @@ public class MainActivity extends AppCompatActivity {
 
             // Recognize each digit
             digit1 = classifier.doInference(bitmap1);
+            FirstNumber.setText("First number: " + digit1);
+
+
             digit2 = classifier.doInference(bitmap2);
+            SecondNumber.setText("Second number: " + digit2);
 
             // Display recognized digits
-            FirstNumber.setText("First number: " + digit1);
+
             SecondNumber.setText("Second number: " + digit2);
 
             return true;
@@ -151,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // Perform the calculation
+    // Calculator method
     private void calculate() {
 
         double result = 0;
@@ -177,7 +182,7 @@ public class MainActivity extends AppCompatActivity {
             result = (double) digit1 / digit2;
         } else {
 
-            Toast.makeText(this, "Select an operator",
+            Toast.makeText(this, "Select an operator please",
                     Toast.LENGTH_SHORT
             ).show();
             return;
