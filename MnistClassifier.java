@@ -18,7 +18,7 @@ public class MnistClassifier {
 
     public MnistClassifier(Context context) {
         this.context = context;
-        try {
+        try { // interpreter for the file
             interpreter = new Interpreter(loadModelFile());
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -26,17 +26,18 @@ public class MnistClassifier {
     }
 
     public int doInference(Bitmap bitmap) {
-        // 28 * 28 gave null, so we went with 4 * 28 * 28 for the byterbuffer
+        // 28 * 28 gave null, probably too small of a buffer, went with 4 * 28 * 28
         ByteBuffer input = ByteBuffer.allocateDirect(4 * 28 * 28);
         input.order(ByteOrder.nativeOrder());
 
         int[] pixels = new int[28 * 28];
         bitmap.getPixels(pixels, 0, 28, 0, 0, 28, 28);
 
+        // Used for converting the pixels into numbers, checks for black/white pixels
         for (int i = 0; i < pixels.length; i++) {
-            if (pixels[i] == -1) {      // white
+            if (pixels[i] == -1) {
                 input.putFloat(0);
-            } else {                    // ink
+            } else {
                 input.putFloat(1);
             }
         }
@@ -46,6 +47,7 @@ public class MnistClassifier {
         input.rewind (); // moves bytebuffer position so tensflow can read the input pixels from start
         interpreter.run(input, output);
 
+        // determines what digit is recognized
         int digit = 0;
         for (int i = 1; i < 10; i++) {
             if (output[0][i] > output[0][digit]) {
@@ -55,6 +57,7 @@ public class MnistClassifier {
         return digit;
     }
 
+    // MappedByteBuffer for mnist
     private MappedByteBuffer loadModelFile() throws IOException {
         AssetFileDescriptor assetFileDescriptor =
                 context.getAssets().openFd("digit.tflite");
