@@ -1,6 +1,5 @@
 package com.example.is413project;
 
-
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -8,24 +7,23 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import com.nex3z.fingerpaintview.FingerPaintView;
+import androidx.appcompat.app.AppCompatDelegate;
+import android.content.res.Configuration;
 
 public class MainActivity extends AppCompatActivity {
 
     FingerPaintView fpv1, fpv2;
     Paint p;
 
-    private TextView FirstNumber, SecondNumber, tvOperator, tvResult;
+    private TextView FirstNumber, SecondNumber, tvOperator, tvResult, tvHistory;
 
-    private Button btnClear, btnCalculate;
+    private Button btnClear, btnCalculate, btnDarkMode;
     private Button btnAdd, btnSubtract, btnMultiply, btnDivide;
 
     private MnistClassifier classifier;
 
-   
     private int digit1;
     private int digit2;
 
@@ -41,9 +39,12 @@ public class MainActivity extends AppCompatActivity {
         SecondNumber = findViewById(R.id.SecondNumber);
         tvOperator = findViewById(R.id.Operator);
         tvResult = findViewById(R.id.Result);
+        tvHistory = findViewById(R.id.tvHistory);
+
 
         btnClear = findViewById(R.id.btnClear);
         btnCalculate = findViewById(R.id.btnCalculate);
+        btnDarkMode = findViewById(R.id.btnDarkMode);
 
         btnAdd = findViewById(R.id.btnAdd);
         btnSubtract = findViewById(R.id.btnSubtract);
@@ -81,89 +82,58 @@ public class MainActivity extends AppCompatActivity {
             digit1 = 0;
             digit2 = 0;
 
-            FirstNumber.setText("First number:");
-            SecondNumber.setText("Second number:");
+            FirstNumber.setText("First digit:");
+            SecondNumber.setText("Second digit:");
             tvOperator.setText("");
             tvResult.setText("Result:");
         });
 
-        //  buttons on click listeners
+        // Operator buttons
         btnAdd.setOnClickListener(v -> tvOperator.setText("+"));
         btnSubtract.setOnClickListener(v -> tvOperator.setText("-"));
         btnMultiply.setOnClickListener(v -> tvOperator.setText("×"));
         btnDivide.setOnClickListener(v -> tvOperator.setText("÷"));
-    }
 
-    // Thise method will generally be used to recognize if there are two numbers on the canvas
-    private int recognizeTwoDigitNumber(FingerPaintView view) {
 
-        Bitmap fullBitmap = view.exportToBitmap(
-                view.getWidth(), view.getHeight()
-        );
 
-        
-        int middle = fullBitmap.getWidth() / 2;
+// Dark Mode implementation below: Checks theme, sets button text.
+        int currentNightMode = getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
 
-        Bitmap leftBitmap = Bitmap.createBitmap(fullBitmap, 0, 0,
-                middle, fullBitmap.getHeight()
-        );
-
-        Bitmap rightBitmap = Bitmap.createBitmap(fullBitmap, middle, 0,
-                fullBitmap.getWidth() - middle, fullBitmap.getHeight()
-        );
-
-        // Resize each half to 28x28 for the MNIST model
-        Bitmap leftDigit = Bitmap.createScaledBitmap(
-                leftBitmap, 28, 28, true
-        );
-
-        Bitmap rightDigit = Bitmap.createScaledBitmap(
-                rightBitmap, 28, 28, true
-        );
-
-        // Make sure both halves contain a drawing
-        if (!hasDrawing(leftDigit) || !hasDrawing(rightDigit)) {
-            throw new IllegalArgumentException(
-                    "Draw both digits in each box."
-            );
+        if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
+            btnDarkMode.setText("Light Mode");
+        } else {
+            btnDarkMode.setText("Dark Mode");
         }
 
-        // Recognize each individual digit
-        int tens = classifier.doInference(leftDigit);
-        int ones = classifier.doInference(rightDigit);
+// Switches between light and dark mode
+        btnDarkMode.setOnClickListener(v -> {
 
-        // Combine the digits into one two-digit number
-        int number = tens * 10 + ones;
+            if (currentNightMode == Configuration.UI_MODE_NIGHT_YES) {
 
-        return number;
-    }
-
-    // This is kind of necessary because when we split the canvas into 2 halves for two digit recognition, it'll check if one half is empty. 
-    private boolean hasDrawing(Bitmap bitmap) {
-
-        int[] pixels = new int[28 * 28];
-
-        bitmap.getPixels(
-                pixels, 0, 28, 0, 0, 28, 28
-        );
-
-        int count = 0;
-
-        for (int pixel : pixels) {
-            if (Color.red(pixel) < 240) {
-                count++;
+                AppCompatDelegate.setDefaultNightMode(
+                        AppCompatDelegate.MODE_NIGHT_NO);
+            } else {
+                AppCompatDelegate.setDefaultNightMode(
+                        AppCompatDelegate.MODE_NIGHT_YES);
             }
-        }
-
-        return count > 5;
+        });
     }
 
-    // The method for recognizing numbers/digits
+    // This method is used for digit recognition, where we utilize exporttobitmap and inference.
     private boolean recognizeDigits() {
-        try {
-            digit1 = recognizeTwoDigitNumber(fpv1);
-            digit2 = recognizeTwoDigitNumber(fpv2);
 
+        try {
+
+            // 28x28
+            Bitmap bitmap1 = fpv1.exportToBitmap(28, 28);
+            Bitmap bitmap2 = fpv2.exportToBitmap(28, 28);
+
+            // Recognize each digit
+            digit1 = classifier.doInference(bitmap1);
+            digit2 = classifier.doInference(bitmap2);
+
+            // Display recognized digits
             FirstNumber.setText("First number: " + digit1);
             SecondNumber.setText("Second number: " + digit2);
 
@@ -171,8 +141,12 @@ public class MainActivity extends AppCompatActivity {
 
         } catch (Exception e) {
 
-            Toast.makeText(this, "Recognition error: ",
-                    Toast.LENGTH_SHORT).show();
+            Toast.makeText(
+                    this,
+                    "Recognition error: " + e.getMessage(),
+                    Toast.LENGTH_SHORT
+            ).show();
+
             return false;
         }
     }
@@ -181,32 +155,36 @@ public class MainActivity extends AppCompatActivity {
     private void calculate() {
 
         double result = 0;
+
         String operator = tvOperator.getText().toString();
 
-        if (operator.equals("+")) { 
+        if (operator.equals("+")) {
             result = digit1 + digit2;
-            
+
         } else if (operator.equals("-")) {
             result = digit1 - digit2;
-            
+
         } else if (operator.equals("×")) {
             result = digit1 * digit2;
+
         } else if (operator.equals("÷")) {
-            
             if (digit2 == 0) {
                 Toast.makeText(this, "Can't divide by zero",
-                        Toast.LENGTH_SHORT ).show();
+                        Toast.LENGTH_SHORT
+                ).show();
                 return;
             }
             result = (double) digit1 / digit2;
-            
         } else {
-            Toast.makeText(this, "Select an operator", 
-                    Toast.LENGTH_SHORT).show();
+
+            Toast.makeText(this, "Select an operator",
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
 
         tvResult.setText("Result: " + result);
+
+        tvHistory.append("\n" + digit1 + " " + operator + " " + digit2 + " = " + result);
     }
 }
-
