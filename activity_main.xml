@@ -18,6 +18,7 @@
         android:textSize="24sp"
         android:textStyle="bold"
         android:layout_marginTop="30dp"
+        android:textColor="#000000"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
@@ -63,11 +64,12 @@
 
     <TextView
         android:id="@+id/FirstNumber"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:gravity="center"
         android:text=""
-        android:textSize="24sp"
+        android:textSize="18sp"
         app:layout_constraintTop_toBottomOf="@id/fpv1"
         app:layout_constraintStart_toStartOf="@id/fpv1"
         app:layout_constraintEnd_toEndOf="@id/fpv1" />
@@ -75,11 +77,12 @@
 
     <TextView
         android:id="@+id/SecondNumber"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
+        android:gravity="center"
         android:text=""
-        android:textSize="24sp"
+        android:textSize="18sp"
         app:layout_constraintTop_toBottomOf="@id/fpv2"
         app:layout_constraintStart_toStartOf="@id/fpv2"
         app:layout_constraintEnd_toEndOf="@id/fpv2" />
@@ -90,6 +93,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="15dp"
         android:text="Dark Mode"
+        android:backgroundTint="#2196F3"
         app:layout_constraintTop_toBottomOf="@id/Result"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
@@ -123,7 +127,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="+"
-            android:textSize="24sp" />
+            android:textSize="24sp"
+            android:backgroundTint="#2196F3"/>
 
         <Button
             android:id="@+id/btnSubtract"
@@ -131,7 +136,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="-"
-            android:textSize="24sp" />
+            android:textSize="24sp"
+            android:backgroundTint="#2196F3"/>
 
         <Button
             android:id="@+id/btnMultiply"
@@ -139,7 +145,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="×"
-            android:textSize="24sp" />
+            android:textSize="24sp"
+            android:backgroundTint="#2196F3"/>
 
         <Button
             android:id="@+id/btnDivide"
@@ -147,7 +154,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="÷"
-            android:textSize="24sp" />
+            android:textSize="24sp"
+            android:backgroundTint="#2196F3"/>
 
     </LinearLayout>
 
@@ -158,6 +166,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="15dp"
         android:layout_marginEnd="8dp"
+        android:backgroundTint="#2196F3"
         android:text="Clear"
         app:layout_constraintTop_toBottomOf="@id/operationButtons"
         app:layout_constraintStart_toStartOf="parent"
@@ -170,6 +179,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
+        android:backgroundTint="#2196F3"
         android:text="Recognize"
         app:layout_constraintTop_toTopOf="@id/btnClear"
         app:layout_constraintStart_toEndOf="@id/btnClear"
